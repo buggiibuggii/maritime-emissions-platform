@@ -14,6 +14,16 @@ import Ports from "@/pages/Ports";
 import Telemetry from "@/pages/Telemetry";
 import Security from "@/pages/Security";
 
+const TOAST_OPTIONS = {
+  style: {
+    background: "#151515",
+    border: "1px solid #27272A",
+    borderRadius: 0,
+    color: "#F5F5F5",
+    fontFamily: "JetBrains Mono, monospace",
+  },
+};
+
 function App() {
   return (
     <div className="App">
@@ -35,19 +45,7 @@ function App() {
           </Routes>
         </Shell>
       </BrowserRouter>
-      <Toaster
-        theme="dark"
-        position="bottom-right"
-        toastOptions={{
-          style: {
-            background: "#151515",
-            border: "1px solid #27272A",
-            borderRadius: 0,
-            color: "#F5F5F5",
-            fontFamily: "JetBrains Mono, monospace",
-          },
-        }}
-      />
+      <Toaster theme="dark" position="bottom-right" toastOptions={TOAST_OPTIONS} />
     </div>
   );
 }

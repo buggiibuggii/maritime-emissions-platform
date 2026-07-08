@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
-import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
+import { Panel, PageHeader, Badge, AsciiLoader, vesselStatusVariant } from "@/components/ui-primitives";
 
 const fields = [
   { key: "name", label: "Name", required: true },
@@ -130,7 +130,7 @@ export default function Fleet() {
                   <td className="py-2 px-2 text-right">{v.engine_power_kw.toLocaleString()}</td>
                   <td className="py-2 px-2"><Badge variant="blue">{v.main_fuel}</Badge></td>
                   <td className="py-2 px-2">
-                    <Badge variant={v.status === "at_sea" ? "green" : v.status === "in_port" ? "blue" : "amber"}>
+                    <Badge variant={vesselStatusVariant(v.status)}>
                       {v.status.replace("_", " ")}
                     </Badge>
                   </td>

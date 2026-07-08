@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
+import { Panel, PageHeader, Badge, AsciiLoader, engineLoadColor } from "@/components/ui-primitives";
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
 
 const chartAxis = { stroke: "#52525B", fontSize: 10, fontFamily: "JetBrains Mono" };
 const chartTip = { contentStyle: { background: "#0A0A0A", border: "1px solid #27272A", borderRadius: 0, fontFamily: "JetBrains Mono", fontSize: 11 } };
+const LOAD_DOMAIN = [0, 100];
 
 export default function Telemetry() {
   const [readings, setReadings] = useState([]);
@@ -75,7 +76,7 @@ export default function Telemetry() {
                     <td className="py-2 px-2 text-[#F5F5F5]">{r.vessel_name}</td>
                     <td className="py-2 px-2 text-right">{r.engine_rpm}</td>
                     <td className="py-2 px-2 text-right">
-                      <span className={r.engine_load_pct > 85 ? "text-[#FF3B30]" : r.engine_load_pct > 70 ? "text-[#FFB000]" : "text-[#00E676]"}>
+                      <span className={engineLoadColor(r.engine_load_pct)}>
                         {r.engine_load_pct}
                       </span>
                     </td>
@@ -113,7 +114,7 @@ export default function Telemetry() {
               <LineChart data={series}>
                 <CartesianGrid stroke="#27272A" vertical={false} />
                 <XAxis dataKey="t" {...chartAxis} />
-                <YAxis {...chartAxis} domain={[0, 100]} />
+                <YAxis {...chartAxis} domain={LOAD_DOMAIN} />
                 <Tooltip {...chartTip} />
                 <Line type="linear" dataKey="load" stroke="#FFB000" strokeWidth={1.5} dot={false} isAnimationActive={false} />
               </LineChart>

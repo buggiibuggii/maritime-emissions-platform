@@ -7,6 +7,7 @@ const chartAxis = { stroke: "#52525B", fontSize: 10, fontFamily: "JetBrains Mono
 const chartTip = {
   contentStyle: { background: "#0A0A0A", border: "1px solid #27272A", borderRadius: 0, fontFamily: "JetBrains Mono", fontSize: 11 },
 };
+const NOW_LABEL = { value: "NOW", fill: "#FFB000", fontSize: 10, position: "top" };
 
 export default function Predictions() {
   const [pred, setPred] = useState(null);
@@ -68,7 +69,7 @@ export default function Predictions() {
             <Area type="linear" dataKey="lower" stroke="none" fill="#0A0A0A" fillOpacity={1} />
             <Line type="linear" dataKey="actual" stroke="#00BFFF" strokeWidth={1.5} dot={false} name="Historical" />
             <Line type="linear" dataKey="predicted" stroke="#00E676" strokeWidth={1.5} strokeDasharray="4 3" dot={false} name="Predicted" />
-            <ReferenceLine x={pred.history[pred.history.length - 1]?.date} stroke="#FFB000" strokeDasharray="2 2" label={{ value: "NOW", fill: "#FFB000", fontSize: 10, position: "top" }} />
+            <ReferenceLine x={pred.history[pred.history.length - 1]?.date} stroke="#FFB000" strokeDasharray="2 2" label={NOW_LABEL} />
           </ComposedChart>
         </ResponsiveContainer>
       </Panel>

@@ -47,6 +47,17 @@ export function Panel({ title, subtitle, children, className = "", actions, test
   );
 }
 
+function deltaColor(delta) {
+  if (delta > 0) return "text-[#FF3B30]";
+  if (delta < 0) return "text-[#00E676]";
+  return "text-[#A1A1AA]";
+}
+function deltaGlyph(delta) {
+  if (delta > 0) return "▲";
+  if (delta < 0) return "▼";
+  return "◆";
+}
+
 export function Stat({ label, value, unit, color = "text-[#F5F5F5]", delta, testId }) {
   return (
     <div className="bg-[#151515] border border-[#27272A] p-5 relative" data-testid={testId}>
@@ -56,12 +67,8 @@ export function Stat({ label, value, unit, color = "text-[#F5F5F5]", delta, test
         {unit && <span className="text-sm text-[#A1A1AA] ml-2 font-mono tracking-normal">{unit}</span>}
       </div>
       {typeof delta === "number" && (
-        <div
-          className={`text-xs mt-2 font-mono ${
-            delta > 0 ? "text-[#FF3B30]" : delta < 0 ? "text-[#00E676]" : "text-[#A1A1AA]"
-          }`}
-        >
-          {delta > 0 ? "▲" : delta < 0 ? "▼" : "◆"} {Math.abs(delta).toFixed(2)}% vs prev period
+        <div className={`text-xs mt-2 font-mono ${deltaColor(delta)}`}>
+          {deltaGlyph(delta)} {Math.abs(delta).toFixed(2)}% vs prev period
         </div>
       )}
     </div>
@@ -91,6 +98,30 @@ export function CiiBadge({ rating }) {
     A: "green", B: "green", C: "blue", D: "amber", E: "red", "N/A": "default",
   };
   return <Badge variant={map[rating] || "default"} testId={`cii-${rating}`}>{rating}</Badge>;
+}
+
+export function vesselStatusVariant(status) {
+  if (status === "at_sea") return "green";
+  if (status === "in_port") return "blue";
+  return "amber";
+}
+
+export function alertSeverityVariant(severity) {
+  if (severity === "critical") return "red";
+  if (severity === "warning") return "amber";
+  return "blue";
+}
+
+export function portStatusVariant(status) {
+  if (status === "online") return "green";
+  if (status === "degraded") return "amber";
+  return "red";
+}
+
+export function engineLoadColor(load) {
+  if (load > 85) return "text-[#FF3B30]";
+  if (load > 70) return "text-[#FFB000]";
+  return "text-[#00E676]";
 }
 
 export function AsciiLoader({ text = "LOADING" }) {

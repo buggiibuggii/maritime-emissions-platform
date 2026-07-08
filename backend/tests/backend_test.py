@@ -7,7 +7,7 @@ import io
 import csv
 import json
 import time
-import random
+import secrets
 import pytest
 import requests
 
@@ -61,7 +61,7 @@ class TestMeta:
         r = client.get(f"{API}/security/status")
         assert r.status_code == 200
         data = r.json()
-        assert data["tls_in_transit"] is True
+        assert data["tls_in_transit"]
         assert "cipher_suite" in data
         assert isinstance(data["compliance"], list) and len(data["compliance"]) > 0
 
@@ -81,7 +81,7 @@ class TestVessels:
     def test_create_get_delete_vessel(self, client):
         payload = {
             "name": "TEST_MV_PYTEST",
-            "imo": f"IMO{random.randint(1000000, 9999999)}",
+            "imo": f"IMO{secrets.randbelow(9000000) + 1000000}",
             "vessel_type": "Container Ship",
             "flag": "TEST",
             "dwt": 45000,
@@ -103,7 +103,7 @@ class TestVessels:
         # DELETE
         d = client.delete(f"{API}/vessels/{vid}")
         assert d.status_code == 200
-        assert d.json()["ok"] is True
+        assert d.json()["ok"]
 
         # GET → 404
         g2 = client.get(f"{API}/vessels/{vid}")
@@ -169,7 +169,7 @@ class TestVoyages:
         # create dedicated vessel for isolation
         payload = {
             "name": "TEST_ANOMALY_VESSEL",
-            "imo": f"IMO{random.randint(1000000, 9999999)}",
+            "imo": f"IMO{secrets.randbelow(9000000) + 1000000}",
             "vessel_type": "Tanker",
             "dwt": 60000,
             "main_fuel": "HFO",
@@ -327,7 +327,7 @@ class TestAlerts:
         r = client.get(f"{API}/alerts?only_open=true")
         assert r.status_code == 200
         for a in r.json():
-            assert a["acknowledged"] is False
+            assert not a["acknowledged"]
 
     def test_ack_alert(self, client):
         alerts = client.get(f"{API}/alerts?only_open=true").json()
@@ -336,12 +336,12 @@ class TestAlerts:
         aid = alerts[0]["id"]
         r = client.post(f"{API}/alerts/{aid}/ack")
         assert r.status_code == 200
-        assert r.json()["ok"] is True
+        assert r.json()["ok"]
         # verify persisted
         all_alerts = client.get(f"{API}/alerts").json()
         target = next((a for a in all_alerts if a["id"] == aid), None)
         assert target is not None
-        assert target["acknowledged"] is True
+        assert target["acknowledged"]
 
     def test_ack_missing_alert_404(self, client):
         r = client.post(f"{API}/alerts/does-not-exist/ack")
@@ -440,7 +440,7 @@ class TestPorts:
         assert r.status_code == 200
         d = r.json()
         assert d["handshake_id"].startswith("EDI-")
-        assert d["encrypted_channel"] is True
+        assert d["encrypted_channel"]
         assert "manifest_summary" in d
         m = d["manifest_summary"]
         for k in ("arrivals_next_24h", "departures_next_24h", "berth_availability_pct"):

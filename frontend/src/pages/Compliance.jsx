@@ -76,8 +76,8 @@ export default function Compliance() {
               </tr>
             </thead>
             <tbody>
-              {report.rows.map((r, i) => (
-                <tr key={i} className="border-b border-[#27272A]/60 data-row" data-testid={`compliance-row-${r.imo}`}>
+              {report.rows.map((r) => (
+                <tr key={r.imo} className="border-b border-[#27272A]/60 data-row" data-testid={`compliance-row-${r.imo}`}>
                   <td className="py-2 px-2 text-[#F5F5F5]">{r.vessel_name}</td>
                   <td className="py-2 px-2 text-[#00BFFF]">{r.imo}</td>
                   <td className="py-2 px-2 text-[#A1A1AA]">{r.flag}</td>

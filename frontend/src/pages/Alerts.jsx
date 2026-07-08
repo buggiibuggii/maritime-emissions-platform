@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
-import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
+import { Panel, PageHeader, Badge, AsciiLoader, alertSeverityVariant } from "@/components/ui-primitives";
 
 export default function Alerts() {
   const [alerts, setAlerts] = useState([]);
@@ -70,7 +70,7 @@ export default function Alerts() {
           <div className="space-y-2">
             {alerts.map((a) => (
               <div key={a.id} className="border border-[#27272A] p-3 flex items-center gap-4 data-row" data-testid={`alert-row-${a.id}`}>
-                <Badge variant={a.severity === "critical" ? "red" : a.severity === "warning" ? "amber" : "blue"}>{a.severity}</Badge>
+                <Badge variant={alertSeverityVariant(a.severity)}>{a.severity}</Badge>
                 <div className="flex-1">
                   <div className="text-sm">{a.message}</div>
                   <div className="text-[10px] text-[#52525B] uppercase tracking-widest mt-1">

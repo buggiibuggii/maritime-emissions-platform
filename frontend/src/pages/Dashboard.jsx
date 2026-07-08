@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { Panel, PageHeader, Stat, Badge, AsciiLoader } from "@/components/ui-primitives";
+import { Panel, PageHeader, Stat, Badge, AsciiLoader, vesselStatusVariant, alertSeverityVariant } from "@/components/ui-primitives";
 import {
   LineChart, Line, AreaChart, Area, BarChart, Bar,
   XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
@@ -18,6 +18,7 @@ const chartTip = {
   },
   labelStyle: { color: "#A1A1AA" },
 };
+const BAR_MARGIN = { left: 8 };
 
 export default function Dashboard() {
   const [summary, setSummary] = useState(null);
@@ -122,7 +123,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <Panel title="Top Emitters" subtitle="fleet ranking / tCO2" testId="chart-top-emitters" className="lg:col-span-2">
           <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={breakdown.by_vessel.slice(0, 8)} layout="vertical" margin={{ left: 8 }}>
+            <BarChart data={breakdown.by_vessel.slice(0, 8)} layout="vertical" margin={BAR_MARGIN}>
               <CartesianGrid stroke="#27272A" horizontal={false} />
               <XAxis type="number" {...chartAxis} />
               <YAxis type="category" dataKey="vessel" {...chartAxis} width={140} />
@@ -140,7 +141,7 @@ export default function Dashboard() {
               {alerts.map((a) => (
                 <div key={a.id} className="border border-[#27272A] p-2 text-xs" data-testid={`alert-item-${a.id}`}>
                   <div className="flex items-center justify-between">
-                    <Badge variant={a.severity === "critical" ? "red" : a.severity === "warning" ? "amber" : "blue"}>{a.severity}</Badge>
+                    <Badge variant={alertSeverityVariant(a.severity)}>{a.severity}</Badge>
                     <span className="text-[10px] text-[#52525B]">{a.category}</span>
                   </div>
                   <div className="text-[#F5F5F5] mt-1.5">{a.message}</div>
@@ -177,7 +178,7 @@ export default function Dashboard() {
                 <td className="py-2 px-2 text-right">{v.speed_knots.toFixed(1)} kn</td>
                 <td className="py-2 px-2"><Badge variant="blue">{v.main_fuel}</Badge></td>
                 <td className="py-2 px-2">
-                  <Badge variant={v.status === "at_sea" ? "green" : v.status === "in_port" ? "blue" : "amber"}>
+                  <Badge variant={vesselStatusVariant(v.status)}>
                     {v.status.replace("_", " ")}
                   </Badge>
                 </td>

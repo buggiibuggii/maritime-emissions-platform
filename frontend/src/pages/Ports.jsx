@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
-import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
+import { Panel, PageHeader, Badge, AsciiLoader, portStatusVariant } from "@/components/ui-primitives";
 
 export default function Ports() {
   const [ports, setPorts] = useState([]);
@@ -61,7 +61,7 @@ export default function Ports() {
                     <td className="py-2 px-2 text-[#A1A1AA]">{p.country}</td>
                     <td className="py-2 px-2 text-[#52525B]">{p.edi_endpoint}</td>
                     <td className="py-2 px-2 text-center">
-                      <Badge variant={p.edi_status === "online" ? "green" : p.edi_status === "degraded" ? "amber" : "red"}>
+                      <Badge variant={portStatusVariant(p.edi_status)}>
                         {p.edi_status}
                       </Badge>
                     </td>
