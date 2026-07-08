@@ -235,12 +235,7 @@ def cii_rating(co2: float, distance_nm: float, dwt: float) -> str:
     return "E"
 
 
-async def ensure_seed():
-    """Seed demo fleet / voyages / ports if collections are empty."""
-    if await db.vessels.count_documents({}) > 0:
-        return
-    logger.info("Seeding demo data ...")
-
+async def _seed_vessels() -> None:
     demo_vessels = [
         ("MV NORDIC AURORA", "IMO9812345", "Container Ship", "SINGAPORE", 2019, 82000, "HFO", 1.3521, 103.8198, 18.2, "at_sea"),
         ("MV ATLANTIC PIONEER", "IMO9723456", "Bulk Carrier", "MARSHALL ISLANDS", 2015, 176000, "HFO", 51.5074, -0.1278, 14.1, "at_sea"),
@@ -260,7 +255,8 @@ async def ensure_seed():
         )
         await db.vessels.insert_one(v.model_dump())
 
-    vessels = await db.vessels.find({}, {"_id": 0}).to_list(100)
+
+async def _seed_ports() -> None:
     ports = [
         ("Port of Singapore", "SGSIN", 1.2653, 103.8199, "SG"),
         ("Port of Rotterdam", "NLRTM", 51.9225, 4.4792, "NL"),
@@ -277,55 +273,72 @@ async def ensure_seed():
                      edi_status=_rng.choice(["online", "online", "online", "degraded"]))
         await db.ports.insert_one(p.model_dump())
 
-    # Seed 90 days of voyage logs
+
+def _synthesize_voyage(vessel: Dict[str, Any], now: datetime,
+                       route_pairs: List[tuple]) -> VoyageLog:
+    origin, dest, dist = _rng.choice(route_pairs)
+    days_ago = _rng.randint(1, 90)
+    dep = now - timedelta(days=days_ago, hours=_rng.randint(0, 23))
+    arr = dep + timedelta(hours=dist / max(vessel['speed_knots'], 6))
+    fuel_type = vessel['main_fuel']
+    hours = (arr - dep).total_seconds() / 3600
+    sfoc = 190 if fuel_type == "HFO" else (200 if fuel_type in ("MDO", "MGO") else 165)
+    fuel_burn = vessel['engine_power_kw'] * 0.75 * sfoc * hours / 1_000_000
+    if _rng.random() < 0.15:
+        fuel_burn *= _rng.uniform(1.25, 1.6)
+    em = calc_emissions(fuel_type, fuel_burn)
+    rating = cii_rating(em['co2_tons'], dist, vessel['dwt'])
+    return VoyageLog(
+        vessel_id=vessel['id'], vessel_name=vessel['name'],
+        origin_port=origin, destination_port=dest,
+        departure=dep.isoformat(), arrival=arr.isoformat(),
+        distance_nm=dist, fuel_type=fuel_type, fuel_consumed_tons=round(fuel_burn, 2),
+        cargo_tons=round(vessel['dwt'] * _rng.uniform(0.5, 0.9), 1),
+        average_speed_knots=vessel['speed_knots'],
+        co2_tons=em['co2_tons'], sox_tons=em['sox_tons'], nox_tons=em['nox_tons'],
+        cii_rating=rating,
+    )
+
+
+async def _seed_voyages(vessels: List[Dict[str, Any]], count: int = 120) -> None:
     now = datetime.now(timezone.utc)
     route_pairs = [
         ("SGSIN", "NLRTM", 8300), ("CNSHA", "USLAX", 6500), ("DEHAM", "USLAX", 5800),
         ("SGSIN", "AEJEA", 3800), ("NLRTM", "USLAX", 5400), ("KRPUS", "USLAX", 5450),
         ("BEANR", "NLRTM", 90), ("CNSHA", "SGSIN", 2400),
     ]
-    for i in range(120):
-        v = _rng.choice(vessels)
-        origin, dest, dist = _rng.choice(route_pairs)
-        days_ago = _rng.randint(1, 90)
-        dep = now - timedelta(days=days_ago, hours=_rng.randint(0, 23))
-        arr = dep + timedelta(hours=dist / max(v['speed_knots'], 6))
-        fuel_type = v['main_fuel']
-        # fuel burn ~= power * sfoc * hours / 1e6
-        hours = (arr - dep).total_seconds() / 3600
-        sfoc = 190 if fuel_type == "HFO" else (200 if fuel_type in ("MDO", "MGO") else 165)
-        fuel_burn = v['engine_power_kw'] * 0.75 * sfoc * hours / 1_000_000
-        # inject occasional anomalies
-        if _rng.random() < 0.15:
-            fuel_burn *= _rng.uniform(1.25, 1.6)
-        em = calc_emissions(fuel_type, fuel_burn)
-        rating = cii_rating(em['co2_tons'], dist, v['dwt'])
-        voy = VoyageLog(
-            vessel_id=v['id'], vessel_name=v['name'],
-            origin_port=origin, destination_port=dest,
-            departure=dep.isoformat(), arrival=arr.isoformat(),
-            distance_nm=dist, fuel_type=fuel_type, fuel_consumed_tons=round(fuel_burn, 2),
-            cargo_tons=round(v['dwt'] * _rng.uniform(0.5, 0.9), 1),
-            average_speed_knots=v['speed_knots'],
-            co2_tons=em['co2_tons'], sox_tons=em['sox_tons'], nox_tons=em['nox_tons'],
-            cii_rating=rating,
-        )
+    for _ in range(count):
+        vessel = _rng.choice(vessels)
+        voy = _synthesize_voyage(vessel, now, route_pairs)
         await db.voyages.insert_one(voy.model_dump())
 
-    # Seed alerts
-    for _ in range(8):
-        v = _rng.choice(vessels)
-        cats = [("fuel_anomaly", "Fuel consumption exceeds baseline by >25%", "warning"),
-                ("emission_spike", "CO2 output above vessel-class median", "warning"),
-                ("engine_load", "Sustained engine load above 90%", "critical"),
-                ("speed_deviation", "Speed profile deviates from optimal band", "info")]
+
+async def _seed_alerts(vessels: List[Dict[str, Any]], count: int = 8) -> None:
+    cats = [("fuel_anomaly", "Fuel consumption exceeds baseline by >25%", "warning"),
+            ("emission_spike", "CO2 output above vessel-class median", "warning"),
+            ("engine_load", "Sustained engine load above 90%", "critical"),
+            ("speed_deviation", "Speed profile deviates from optimal band", "info")]
+    for _ in range(count):
+        vessel = _rng.choice(vessels)
         cat, msg, sev = _rng.choice(cats)
-        a = AlertItem(vessel_id=v['id'], vessel_name=v['name'], severity=sev,
+        a = AlertItem(vessel_id=vessel['id'], vessel_name=vessel['name'], severity=sev,
                       category=cat, message=msg,
                       metric=round(_rng.uniform(1.1, 1.7), 2), threshold=1.0)
         await db.alerts.insert_one(a.model_dump())
 
-    logger.info("Seed complete: vessels=%d ports=%d", len(vessels), len(ports))
+
+async def ensure_seed():
+    """Seed demo fleet / voyages / ports / alerts if collections are empty."""
+    if await db.vessels.count_documents({}) > 0:
+        return
+    logger.info("Seeding demo data ...")
+    await _seed_vessels()
+    await _seed_ports()
+    vessels = await db.vessels.find({}, {"_id": 0}).to_list(100)
+    await _seed_voyages(vessels)
+    await _seed_alerts(vessels)
+    ports_count = await db.ports.count_documents({})
+    logger.info("Seed complete: vessels=%d ports=%d", len(vessels), ports_count)
 
 
 # ------------------------------------------------------------------ #
@@ -459,6 +472,29 @@ async def calculate_emissions(req: EmissionCalcRequest):
 # ------------------------------------------------------------------ #
 # Analytics
 # ------------------------------------------------------------------ #
+def _aggregate_totals(voyages: List[Dict[str, Any]]) -> Dict[str, float]:
+    return {
+        "co2": sum(v["co2_tons"] for v in voyages),
+        "sox": sum(v["sox_tons"] for v in voyages),
+        "nox": sum(v["nox_tons"] for v in voyages),
+        "fuel": sum(v["fuel_consumed_tons"] for v in voyages),
+        "dist": sum(v["distance_nm"] for v in voyages),
+        "cargo": sum(v["cargo_tons"] for v in voyages),
+    }
+
+
+def _co2_in_window(voyages: List[Dict[str, Any]], start_iso: str, end_iso: Optional[str] = None) -> float:
+    if end_iso:
+        return sum(v["co2_tons"] for v in voyages if start_iso <= v["departure"] < end_iso)
+    return sum(v["co2_tons"] for v in voyages if v["departure"] >= start_iso)
+
+
+def _trend_pct(recent: float, prev: float) -> float:
+    if prev <= 0:
+        return 0.0
+    return (recent - prev) / prev * 100
+
+
 @api_router.get("/analytics/summary")
 async def analytics_summary():
     await ensure_seed()
@@ -466,36 +502,27 @@ async def analytics_summary():
     vessels = await db.vessels.count_documents({})
     alerts_open = await db.alerts.count_documents({"acknowledged": False})
 
-    total_co2 = sum(v["co2_tons"] for v in voyages)
-    total_sox = sum(v["sox_tons"] for v in voyages)
-    total_nox = sum(v["nox_tons"] for v in voyages)
-    total_fuel = sum(v["fuel_consumed_tons"] for v in voyages)
-    total_dist = sum(v["distance_nm"] for v in voyages)
-    total_cargo = sum(v["cargo_tons"] for v in voyages)
-
-    # 30-day window
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
-    recent = [v for v in voyages if v["departure"] >= cutoff]
-    recent_co2 = sum(v["co2_tons"] for v in recent)
-    prev_cutoff = (datetime.now(timezone.utc) - timedelta(days=60)).isoformat()
-    prev = [v for v in voyages if prev_cutoff <= v["departure"] < cutoff]
-    prev_co2 = sum(v["co2_tons"] for v in prev)
-    trend_pct = ((recent_co2 - prev_co2) / prev_co2 * 100) if prev_co2 > 0 else 0.0
+    totals = _aggregate_totals(voyages)
+    now = datetime.now(timezone.utc)
+    cutoff_30 = (now - timedelta(days=30)).isoformat()
+    cutoff_60 = (now - timedelta(days=60)).isoformat()
+    recent_co2 = _co2_in_window(voyages, cutoff_30)
+    prev_co2 = _co2_in_window(voyages, cutoff_60, cutoff_30)
 
     return {
         "vessels": vessels,
         "voyages_total": len(voyages),
         "alerts_open": alerts_open,
-        "total_co2_tons": round(total_co2, 1),
-        "total_sox_tons": round(total_sox, 2),
-        "total_nox_tons": round(total_nox, 2),
-        "total_fuel_tons": round(total_fuel, 1),
-        "total_distance_nm": round(total_dist, 0),
-        "total_cargo_tons": round(total_cargo, 0),
+        "total_co2_tons": round(totals["co2"], 1),
+        "total_sox_tons": round(totals["sox"], 2),
+        "total_nox_tons": round(totals["nox"], 2),
+        "total_fuel_tons": round(totals["fuel"], 1),
+        "total_distance_nm": round(totals["dist"], 0),
+        "total_cargo_tons": round(totals["cargo"], 0),
         "recent_30d_co2_tons": round(recent_co2, 1),
-        "trend_pct_vs_prev_30d": round(trend_pct, 2),
+        "trend_pct_vs_prev_30d": round(_trend_pct(recent_co2, prev_co2), 2),
         "avg_intensity_g_per_tonne_nm": round(
-            (total_co2 * 1_000_000) / max(total_cargo * total_dist, 1), 3
+            (totals["co2"] * 1_000_000) / max(totals["cargo"] * totals["dist"], 1), 3
         ),
     }
 
