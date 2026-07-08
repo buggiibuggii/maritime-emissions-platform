@@ -1,0 +1,124 @@
+{
+  "theme": "dark",
+  "archetype": "The Performance Pro mixed with Retro-Futurism/Terminal",
+  "aesthetic_description": "Bloomberg terminal meets ship engine control room. High-contrast, data-dense industrial SaaS analytics platform. Sharp, precise, no-nonsense.",
+  "typography": {
+    "strategy": "The 'Swiss Brutalist' and 'Terminal' blend. Use a strong condensed sans for headings and a clear monospace for data and body to simulate a highly technical control panel.",
+    "headings": {
+      "font": "Oswald",
+      "fallback": "Barlow Condensed, sans-serif",
+      "weights": ["400", "700"],
+      "classes": "font-sans uppercase tracking-tight"
+    },
+    "body_and_data": {
+      "font": "JetBrains Mono",
+      "fallback": "IBM Plex Mono, monospace",
+      "weights": ["400", "500", "700"],
+      "classes": "font-mono tracking-tight"
+    },
+    "scale_hierarchy": {
+      "h1": "text-4xl sm:text-5xl lg:text-6xl uppercase tracking-tighter font-bold",
+      "h2": "text-2xl sm:text-3xl lg:text-4xl uppercase tracking-tight font-bold",
+      "h3": "text-xl sm:text-2xl uppercase tracking-tight font-bold",
+      "h4": "text-lg sm:text-xl uppercase font-semibold",
+      "body": "text-sm",
+      "labels": "text-xs uppercase tracking-[0.2em]"
+    }
+  },
+  "colors": {
+    "strategy": "Deep void blacks and industrial grays as the foundation. Neon accents purely for data visualization, status signaling, and alerts. No soft gradients.",
+    "backgrounds": {
+      "page": "#0A0A0A",
+      "card": "#151515",
+      "card_hover": "#1C1C1C",
+      "header": "#151515"
+    },
+    "text": {
+      "primary": "#F5F5F5",
+      "secondary": "#A1A1AA",
+      "muted": "#52525B"
+    },
+    "accents": {
+      "radar_green": "#00E676",
+      "warning_amber": "#FFB000",
+      "signal_red": "#FF3B30",
+      "marine_blue": "#00BFFF"
+    },
+    "borders": {
+      "default": "#27272A",
+      "focus": "#00E676"
+    }
+  },
+  "visual_enhancers": {
+    "surface_strategy": "Grid Borders (The 'Technical' Look). Expose the skeleton, make the grid visible with sharp 1px borders. NO glassmorphism. Hard, solid, brutal.",
+    "borders": "1px solid #27272A everywhere. Sharp corners (`rounded-none`).",
+    "shadows": "None. Flat, solid, 2D.",
+    "effects": "Subtle neon glow (`drop-shadow`) on critical alerts or active states, but keep it minimal. Scanline overlays for pure terminal aesthetics if suitable."
+  },
+  "layouts_and_grids": {
+    "strategy": "Bento Protocol Mode B: High Density Grid. Every pixel must be utilized. No jagged bottoms.",
+    "base_grid": "grid-cols-1 md:grid-cols-3 lg:grid-cols-4 or lg:grid-cols-12 for high precision",
+    "gaps": "gap-4 (tight density for data correlation)",
+    "padding": "Generous on main containers (p-6, p-8), tight on data cells (p-2, p-4)",
+    "alignment": "Left-align dense content and labels. Center align only high-level status indicators."
+  },
+  "motion": {
+    "strategy": "Minimalist, snap-like transitions. No bouncy springs. Feels like a hardware toggle.",
+    "transitions": "transition-all duration-150 ease-in-out",
+    "hover_states": "Hard background color shifts (e.g., bg-[#151515] to bg-[#1C1C1C]) and border color illuminations (border-[#27272A] to border-[#00E676]).",
+    "loaders": "ASCII spinners or hard stepping progress bars (not smooth loading)."
+  },
+  "components": {
+    "cards": "Flat, sharp borders, no radius (`rounded-none`). `bg-[#151515] border border-[#27272A]`.",
+    "buttons": "Sharp corners (`rounded-none`). Solid fill for primary, 1px border outline for secondary. High contrast on hover.",
+    "inputs": "Terminal style. `bg-black border border-[#27272A] rounded-none focus:border-[#00E676] font-mono text-sm`.",
+    "charts": "Recharts with straight lines (`type=\"step\"` or `type=\"linear\"`, NEVER `monotone`). Use marine_blue, radar_green, signal_red for data series.",
+    "tables": "Dense. Small text (`text-xs` or `text-sm`), 1px borders between rows, monospace fonts for all numerical data.",
+    "badges": "Sharp rectangular tags for vessel status, fuel types. Colored 1px border with text matching the border color."
+  },
+  "accessibility": {
+    "contrast": "Ensure all text, especially neon accents against dark backgrounds, meets minimum 4.5:1 ratio.",
+    "focus": "High-visibility focus rings (e.g., `focus:ring-1 focus:ring-[#00E676] focus:outline-none`).",
+    "data_testid": "MANDATORY. Add `data-testid` to all interactive and key informational elements (buttons, inputs, status indicators)."
+  },
+  "media_and_icons": {
+    "icons": "Phosphor Icons (dense, industrial, scalable). Use `react-icons/pi`.",
+    "images": "Use cautiously. Imagery should feel like surveillance, radar, or raw logistics."
+  },
+  "3d_libraries": {
+    "strategy": "React Map GL for the main fleet overview map (dark mode styling). No heavy 3D models needed unless visualizing ship sensors (in which case a simple wireframe Canvas drawing or Visx is preferred)."
+  },
+  "image_urls": {
+    "vessel_avatar": {
+      "url": "https://images.unsplash.com/photo-1670121180583-39ab653a071c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwzfHxjYXJnbyUyMHNoaXAlMjBvY2VhbnxlbnwwfHx8fDE3ODM1MzUzNDF8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Large ship in the water, use for individual vessel profile headers."
+    },
+    "fleet_background": {
+      "url": "https://images.unsplash.com/photo-1613690399151-65ea69478674?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjAzMzN8MHwxfHNlYXJjaHwxfHxjYXJnbyUyMHNoaXAlMjBvY2VhbnxlbnwwfHx8fDE3ODM1MzUzNDF8MA&ixlib=rb-4.1.0&q=85",
+      "description": "Aerial view of cargo ship, use as a subtle dark-overlay background for the login or main portal entry."
+    }
+  },
+  "instructions_to_main_agent": [
+    "Install Oswald and JetBrains Mono fonts via Google Fonts.",
+    "Install Recharts for all data visualization. Charts must use straight, rigid lines.",
+    "Use Phosphor icons via react-icons (`yarn add react-icons`).",
+    "Install sonner for toasts (`yarn add sonner`).",
+    "Do not use shadcn card components if they force rounded corners; build custom raw HTML/Tailwind cards with `rounded-none border-collapse`.",
+    "Ensure 'data-testid' attributes are present on all actionable items.",
+    "Mock all integrations (ML predictions, real-time telemetry, port EDI) with robust, realistic-looking data intervals."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "You tend to converge toward generic, 'on distribution' outputs. Avoid this.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "You MUST NOT apply universal transition. Eg: `transition: all`. Always add transitions for specific interactive elements excluding transforms.",
+    "You MUST NOT center align the app container, ie do not add `.App { text-align: center; }` in the css file.",
+    "NEVER: use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons.",
+    "Every interaction needs micro-animations - hover states, transitions. Static = dead.",
+    "Subtle grain textures, custom cursors, selection states, and loading animations separate good from extraordinary.",
+    "Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Use `sonner` for toasts."
+  ]
+}
