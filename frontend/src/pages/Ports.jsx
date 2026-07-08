@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
@@ -8,11 +8,11 @@ export default function Ports() {
   const [busy, setBusy] = useState(null);
   const [manifest, setManifest] = useState(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const { data } = await api.get("/ports");
     setPorts(data);
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const handshake = async (port) => {
     setBusy(port.id);

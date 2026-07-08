@@ -1,0 +1,39 @@
+{
+  "summary": "Regression pass after code-review fixes (rename analytics_breakdown loop vars k/v -> fuel/co2/vtype, and replace `random` module with `_rng = secrets.SystemRandom()`). Ran the existing pytest suite (35 tests) plus 2 new augmentations that explicitly assert the post-rename breakdown schema (inner keys `fuel/co2`, `vessel/co2/voyages`, `type/co2`) and verify by_fuel/by_type totals match the sum of voyages.co2_tons. Also re-verified summary schema keys called out in the request. All 36 tests passed against the public REACT_APP_BACKEND_URL. Seed still works (>=8 vessels, >=8 ports, ~120 voyages). Anomaly detection, telemetry (_rng-driven RPM/load/EGT/fuel_flow/co2_flow), port handshake (arrivals/departures/berth_availability_pct integers), emissions math (HFO 100t -> 311.4 tCO2), route optimizer (4 scenarios + min-CO2 optimal), OLS predictions (r_squared/slope), compliance report (cii_rating/compliant), CSV export - all pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/reports/compliance", "issue": "Default `year` hardcoded to 2026; still non-blocking - will drift in 2027+ (carried over from iteration_1)."},
+      {"endpoint": "POST /api/emissions/calculate", "issue": "`equivalent_flights_lhr_jfk` divisor still 1.0 tCO2/flight - unrealistic (carried over)."},
+      {"endpoint": "startup handlers", "issue": "@app.on_event startup/shutdown still deprecated - should migrate to lifespan (carried over)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "None blocking. Optional carryovers from iteration_1 still apply (compliance year, flight-equivalent divisor, lifespan migration)."
+  ],
+  "critical_code_review_comments": [
+    "analytics_breakdown rename verified - loop variables are now `fuel`, `co2`, `vtype`, `co2` (no shadowing of the outer `co2` dict variable name in the same scope). Response shape is stable: by_fuel[{fuel,co2}], by_vessel[{vessel,co2,voyages}], by_type[{type,co2}].",
+    "`_rng = secrets.SystemRandom()` correctly instantiated once at module scope (line 21) and used in 23 call sites (seed, telemetry, port handshake, vessel create random lat/lon). No stray `random.` references remain. Note: `secrets.SystemRandom()` calls into the OS CSPRNG on every call - marginally slower than `random` but only used in seed + on-demand telemetry, so no perf concern.",
+    "server.py is now 857 lines - still above the 700-line split threshold flagged last iteration. Consider modularization.",
+    "Deterministic endpoints (emissions/calculate, routes/optimize, predictions/emissions) are unaffected by the RNG swap, as expected - verified numerically."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py (added test_summary_schema_fields; extended test_breakdown to assert inner keys + totals match voyage sum)"
+  ],
+  "success_rate": {"backend": "100% (36/36)", "frontend": "N/A (skipped per request)"},
+  "test_credentials": "N/A - no auth in this app",
+  "seed_data_creation": "Server still auto-seeds 8 vessels + 8 ports + 120 voyages + 8 alerts on first request via _rng. Verified by test_list_seeded assertions.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend regression suite at /app/backend/tests/backend_test.py contains 36 tests covering all endpoints. Code-review fixes (variable renames + CSPRNG swap) do not regress behavior. If future iterations touch analytics_breakdown response shape, test_breakdown will catch it. Public URL: from REACT_APP_BACKEND_URL in /app/frontend/.env. Frontend still not tested per user's original scope.",
+  "rca of the issue": "No issues found. Code-review fixes applied cleanly and all 36 pytest cases pass in 2.65s."
+}

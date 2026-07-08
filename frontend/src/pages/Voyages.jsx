@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Panel, PageHeader, Badge, CiiBadge, AsciiLoader } from "@/components/ui-primitives";
@@ -19,15 +19,15 @@ export default function Voyages() {
     average_speed_knots: 14,
   });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const [v, s] = await Promise.all([api.get("/voyages"), api.get("/vessels")]);
     setVoyages(v.data);
     setVessels(s.data);
-    if (!form.vessel_id && s.data[0]) setForm((f) => ({ ...f, vessel_id: s.data[0].id }));
+    setForm((f) => (!f.vessel_id && s.data[0] ? { ...f, vessel_id: s.data[0].id } : f));
     setLoading(false);
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const submit = async (e) => {
     e.preventDefault();

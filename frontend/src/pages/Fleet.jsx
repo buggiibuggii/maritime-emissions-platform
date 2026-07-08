@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
@@ -20,13 +20,13 @@ export default function Fleet() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: "", imo: "", vessel_type: "Container Ship", flag: "PANAMA", year_built: 2020, dwt: 50000, engine_power_kw: 15000, main_fuel: "HFO" });
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const { data } = await api.get("/vessels");
     setVessels(data);
     setLoading(false);
-  };
-  useEffect(() => { load(); }, []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
 
   const submit = async (e) => {
     e.preventDefault();

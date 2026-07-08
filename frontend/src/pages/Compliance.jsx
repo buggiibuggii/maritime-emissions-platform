@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Panel, PageHeader, Stat, CiiBadge, Badge, AsciiLoader } from "@/components/ui-primitives";
 
@@ -6,12 +6,12 @@ export default function Compliance() {
   const [report, setReport] = useState(null);
   const [framework, setFramework] = useState("IMO_CII");
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setReport(null);
     const { data } = await api.get("/reports/compliance", { params: { framework, year: 2026 } });
     setReport(data);
-  };
-  useEffect(() => { load(); }, [framework]);
+  }, [framework]);
+  useEffect(() => { load(); }, [load]);
 
   const exportCsv = () => {
     window.open(`${api.defaults.baseURL}/reports/export?format=csv&kind=compliance`, "_blank");

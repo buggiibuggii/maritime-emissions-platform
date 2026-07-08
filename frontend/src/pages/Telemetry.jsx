@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
 import { LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from "recharts";
@@ -12,17 +12,17 @@ export default function Telemetry() {
   const [series, setSeries] = useState([]);
   const seriesRef = useRef([]);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     const { data } = await api.get("/telemetry/live");
     setReadings(data.readings);
-    if (!selected && data.readings[0]) setSelected(data.readings[0].vessel_id);
-  };
+    setSelected((prev) => prev || data.readings[0]?.vessel_id || null);
+  }, []);
 
   useEffect(() => {
     load();
     const t = setInterval(load, 3000);
     return () => clearInterval(t);
-  }, []);
+  }, [load]);
 
   useEffect(() => {
     if (!selected) return;

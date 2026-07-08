@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
@@ -8,13 +8,13 @@ export default function Alerts() {
   const [filter, setFilter] = useState("all");
   const [loading, setLoading] = useState(true);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     const { data } = await api.get("/alerts", { params: { only_open: filter === "open" } });
     setAlerts(data);
     setLoading(false);
-  };
-  useEffect(() => { load(); }, [filter]);
+  }, [filter]);
+  useEffect(() => { load(); }, [load]);
 
   const ack = async (id) => {
     await api.post(`/alerts/${id}/ack`);

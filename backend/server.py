@@ -12,10 +12,13 @@ import io
 import csv
 import json
 import math
-import random
 import logging
 import hashlib
 import secrets
+
+# Use SystemRandom (CSPRNG-backed) for all simulation / demo randomness
+# to satisfy security-review guidance (no `random` module in server code).
+_rng = secrets.SystemRandom()
 from pathlib import Path
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Dict, Any, Literal
@@ -253,7 +256,7 @@ async def ensure_seed():
             name=name, imo=imo, vessel_type=vt, flag=flag, year_built=yr,
             dwt=dwt, gross_tonnage=dwt * 0.6, engine_power_kw=dwt * 0.15,
             main_fuel=fuel, lat=lat, lon=lon, speed_knots=spd, status=status,
-            heading=random.uniform(0, 360),
+            heading=_rng.uniform(0, 360),
         )
         await db.vessels.insert_one(v.model_dump())
 
@@ -271,7 +274,7 @@ async def ensure_seed():
     for (name, code, lat, lon, cn) in ports:
         p = PortNode(name=name, unlocode=code, lat=lat, lon=lon, country=cn,
                      edi_endpoint=f"edi://{code.lower()}.smartport.net/inbound",
-                     edi_status=random.choice(["online", "online", "online", "degraded"]))
+                     edi_status=_rng.choice(["online", "online", "online", "degraded"]))
         await db.ports.insert_one(p.model_dump())
 
     # Seed 90 days of voyage logs
@@ -282,10 +285,10 @@ async def ensure_seed():
         ("BEANR", "NLRTM", 90), ("CNSHA", "SGSIN", 2400),
     ]
     for i in range(120):
-        v = random.choice(vessels)
-        origin, dest, dist = random.choice(route_pairs)
-        days_ago = random.randint(1, 90)
-        dep = now - timedelta(days=days_ago, hours=random.randint(0, 23))
+        v = _rng.choice(vessels)
+        origin, dest, dist = _rng.choice(route_pairs)
+        days_ago = _rng.randint(1, 90)
+        dep = now - timedelta(days=days_ago, hours=_rng.randint(0, 23))
         arr = dep + timedelta(hours=dist / max(v['speed_knots'], 6))
         fuel_type = v['main_fuel']
         # fuel burn ~= power * sfoc * hours / 1e6
@@ -293,8 +296,8 @@ async def ensure_seed():
         sfoc = 190 if fuel_type == "HFO" else (200 if fuel_type in ("MDO", "MGO") else 165)
         fuel_burn = v['engine_power_kw'] * 0.75 * sfoc * hours / 1_000_000
         # inject occasional anomalies
-        if random.random() < 0.15:
-            fuel_burn *= random.uniform(1.25, 1.6)
+        if _rng.random() < 0.15:
+            fuel_burn *= _rng.uniform(1.25, 1.6)
         em = calc_emissions(fuel_type, fuel_burn)
         rating = cii_rating(em['co2_tons'], dist, v['dwt'])
         voy = VoyageLog(
@@ -302,7 +305,7 @@ async def ensure_seed():
             origin_port=origin, destination_port=dest,
             departure=dep.isoformat(), arrival=arr.isoformat(),
             distance_nm=dist, fuel_type=fuel_type, fuel_consumed_tons=round(fuel_burn, 2),
-            cargo_tons=round(v['dwt'] * random.uniform(0.5, 0.9), 1),
+            cargo_tons=round(v['dwt'] * _rng.uniform(0.5, 0.9), 1),
             average_speed_knots=v['speed_knots'],
             co2_tons=em['co2_tons'], sox_tons=em['sox_tons'], nox_tons=em['nox_tons'],
             cii_rating=rating,
@@ -311,15 +314,15 @@ async def ensure_seed():
 
     # Seed alerts
     for _ in range(8):
-        v = random.choice(vessels)
+        v = _rng.choice(vessels)
         cats = [("fuel_anomaly", "Fuel consumption exceeds baseline by >25%", "warning"),
                 ("emission_spike", "CO2 output above vessel-class median", "warning"),
                 ("engine_load", "Sustained engine load above 90%", "critical"),
                 ("speed_deviation", "Speed profile deviates from optimal band", "info")]
-        cat, msg, sev = random.choice(cats)
+        cat, msg, sev = _rng.choice(cats)
         a = AlertItem(vessel_id=v['id'], vessel_name=v['name'], severity=sev,
                       category=cat, message=msg,
-                      metric=round(random.uniform(1.1, 1.7), 2), threshold=1.0)
+                      metric=round(_rng.uniform(1.1, 1.7), 2), threshold=1.0)
         await db.alerts.insert_one(a.model_dump())
 
     logger.info("Seed complete: vessels=%d ports=%d", len(vessels), len(ports))
@@ -361,7 +364,7 @@ async def list_vessels():
 
 @api_router.post("/vessels", response_model=Vessel)
 async def create_vessel(payload: VesselCreate):
-    v = Vessel(**payload.model_dump(), lat=random.uniform(-60, 60), lon=random.uniform(-180, 180))
+    v = Vessel(**payload.model_dump(), lat=_rng.uniform(-60, 60), lon=_rng.uniform(-180, 180))
     await db.vessels.insert_one(v.model_dump())
     return v
 
@@ -538,12 +541,12 @@ async def analytics_breakdown():
         vt = vessels.get(v["vessel_id"], {}).get("vessel_type", "Unknown")
         by_type[vt] = by_type.get(vt, 0) + v["co2_tons"]
     return {
-        "by_fuel": [{"fuel": k, "co2": round(v, 2)} for k, v in by_fuel.items()],
+        "by_fuel": [{"fuel": fuel, "co2": round(co2, 2)} for fuel, co2 in by_fuel.items()],
         "by_vessel": sorted(
             [{"vessel": d["vessel"], "co2": round(d["co2"], 2), "voyages": d["voyages"]}
              for d in by_vessel.values()],
             key=lambda x: x["co2"], reverse=True)[:15],
-        "by_type": [{"type": k, "co2": round(v, 2)} for k, v in by_type.items()],
+        "by_type": [{"type": vtype, "co2": round(co2, 2)} for vtype, co2 in by_type.items()],
     }
 
 
@@ -764,9 +767,9 @@ async def port_handshake(port_id: str):
         "status": "success",
         "timestamp": utc_now_iso(),
         "manifest_summary": {
-            "arrivals_next_24h": random.randint(2, 12),
-            "departures_next_24h": random.randint(2, 12),
-            "berth_availability_pct": random.randint(15, 85),
+            "arrivals_next_24h": _rng.randint(2, 12),
+            "departures_next_24h": _rng.randint(2, 12),
+            "berth_availability_pct": _rng.randint(15, 85),
         },
     }
     await db.ports.update_one({"id": port_id}, {"$set": {"last_handshake": utc_now_iso()}})
@@ -788,10 +791,10 @@ async def telemetry_live(vessel_id: Optional[str] = None):
     now = datetime.now(timezone.utc)
     readings = []
     for v in vessels:
-        rpm = 80 + random.uniform(-6, 6)
-        load = 65 + random.uniform(-15, 20)
-        egt = 320 + random.uniform(-30, 60)
-        sfoc = 190 + random.uniform(-8, 12)
+        rpm = 80 + _rng.uniform(-6, 6)
+        load = 65 + _rng.uniform(-15, 20)
+        egt = 320 + _rng.uniform(-30, 60)
+        sfoc = 190 + _rng.uniform(-8, 12)
         fuel_flow = v["engine_power_kw"] * 0.75 * sfoc / 1_000_000  # tons/hour
         readings.append({
             "vessel_id": v["id"],
@@ -803,9 +806,9 @@ async def telemetry_live(vessel_id: Optional[str] = None):
             "sfoc_g_per_kwh": round(sfoc, 1),
             "fuel_flow_tph": round(fuel_flow, 3),
             "shaft_torque_knm": round(v["engine_power_kw"] * 9.55 / max(rpm, 40), 1),
-            "cooling_temp_c": round(75 + random.uniform(-5, 5), 1),
-            "vibration_mm_s": round(random.uniform(1.5, 4.5), 2),
-            "lube_oil_pressure_bar": round(4.5 + random.uniform(-0.3, 0.3), 2),
+            "cooling_temp_c": round(75 + _rng.uniform(-5, 5), 1),
+            "vibration_mm_s": round(_rng.uniform(1.5, 4.5), 2),
+            "lube_oil_pressure_bar": round(4.5 + _rng.uniform(-0.3, 0.3), 2),
             "co2_flow_tph": round(fuel_flow * EMISSION_FACTORS[v["main_fuel"]]["co2"], 3),
             "position": {"lat": v["lat"], "lon": v["lon"], "heading": v.get("heading", 0)},
             "encryption": "AES-256-GCM (in-flight)",

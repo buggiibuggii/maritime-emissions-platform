@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Panel, PageHeader, Stat } from "@/components/ui-primitives";
@@ -8,9 +8,11 @@ export default function EmissionCalculator() {
   const [form, setForm] = useState({ fuel_type: "HFO", fuel_consumed_tons: 100, distance_nm: 1000, cargo_tons: 30000 });
   const [result, setResult] = useState(null);
 
-  useEffect(() => {
-    api.get("/fuels").then(({ data }) => setFuels(data));
+  const loadFuels = useCallback(async () => {
+    const { data } = await api.get("/fuels");
+    setFuels(data);
   }, []);
+  useEffect(() => { loadFuels(); }, [loadFuels]);
 
   const calc = async (e) => {
     e?.preventDefault();

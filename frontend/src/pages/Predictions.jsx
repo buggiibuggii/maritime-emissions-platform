@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Panel, PageHeader, Stat, AsciiLoader } from "@/components/ui-primitives";
 import { ComposedChart, Line, Area, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer, ReferenceLine } from "recharts";
@@ -12,12 +12,12 @@ export default function Predictions() {
   const [pred, setPred] = useState(null);
   const [horizon, setHorizon] = useState(30);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setPred(null);
     const { data } = await api.get("/predictions/emissions", { params: { horizon_days: horizon } });
     setPred(data);
-  };
-  useEffect(() => { load(); }, [horizon]);
+  }, [horizon]);
+  useEffect(() => { load(); }, [load]);
 
   if (!pred) return <AsciiLoader text="TRAINING REGRESSION MODEL" />;
 

@@ -12,7 +12,7 @@ import {
   PiWaveSineBold,
   PiShieldCheckBold,
 } from "react-icons/pi";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 
 const NAV = [
@@ -38,18 +38,22 @@ export default function Shell({ children }) {
     return () => clearInterval(t);
   }, []);
 
+  const loadOpenAlerts = useCallback(async (setter) => {
+    try {
+      const { data } = await api.get("/alerts", { params: { only_open: true } });
+      setter(data.length);
+    } catch (error) {
+      console.error("[Shell] Failed to load open alerts:", error);
+    }
+  }, []);
+
   useEffect(() => {
     let mounted = true;
-    const load = async () => {
-      try {
-        const { data } = await api.get("/alerts", { params: { only_open: true } });
-        if (mounted) setOpenAlerts(data.length);
-      } catch (e) { /* ignore */ }
-    };
-    load();
-    const t = setInterval(load, 15000);
+    const safeSet = (n) => { if (mounted) setOpenAlerts(n); };
+    loadOpenAlerts(safeSet);
+    const t = setInterval(() => loadOpenAlerts(safeSet), 15000);
     return () => { mounted = false; clearInterval(t); };
-  }, []);
+  }, [loadOpenAlerts]);
 
   const utc = now.toISOString().slice(11, 19);
 

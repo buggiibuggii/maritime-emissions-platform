@@ -1,13 +1,15 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Panel, PageHeader, Badge, AsciiLoader } from "@/components/ui-primitives";
 
 export default function Security() {
   const [status, setStatus] = useState(null);
 
-  useEffect(() => {
-    api.get("/security/status").then(({ data }) => setStatus(data));
+  const loadStatus = useCallback(async () => {
+    const { data } = await api.get("/security/status");
+    setStatus(data);
   }, []);
+  useEffect(() => { loadStatus(); }, [loadStatus]);
 
   if (!status) return <AsciiLoader />;
 

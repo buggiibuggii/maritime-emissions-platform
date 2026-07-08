@@ -277,6 +277,42 @@ class TestAnalytics:
         assert "by_vessel" in d and isinstance(d["by_vessel"], list)
         assert "by_type" in d and isinstance(d["by_type"], list)
         assert len(d["by_fuel"]) > 0
+        # Post-rename schema verification: inner field names must be present and typed correctly
+        for row in d["by_fuel"]:
+            assert set(row.keys()) == {"fuel", "co2"}, f"unexpected keys in by_fuel row: {row}"
+            assert isinstance(row["fuel"], str)
+            assert isinstance(row["co2"], (int, float))
+        for row in d["by_vessel"]:
+            assert set(row.keys()) == {"vessel", "co2", "voyages"}, f"unexpected keys in by_vessel row: {row}"
+            assert isinstance(row["vessel"], str)
+            assert isinstance(row["co2"], (int, float))
+            assert isinstance(row["voyages"], int)
+        for row in d["by_type"]:
+            assert set(row.keys()) == {"type", "co2"}, f"unexpected keys in by_type row: {row}"
+            assert isinstance(row["type"], str)
+            assert isinstance(row["co2"], (int, float))
+        # Totals from breakdown should approximately match sum of voyages co2
+        voyages = client.get(f"{API}/voyages?limit=2000").json()
+        total_co2 = sum(v["co2_tons"] for v in voyages)
+        by_fuel_total = sum(r["co2"] for r in d["by_fuel"])
+        by_type_total = sum(r["co2"] for r in d["by_type"])
+        assert by_fuel_total == pytest.approx(total_co2, rel=0.01), \
+            f"by_fuel total {by_fuel_total} != voyages total {total_co2}"
+        assert by_type_total == pytest.approx(total_co2, rel=0.01), \
+            f"by_type total {by_type_total} != voyages total {total_co2}"
+
+    def test_summary_schema_fields(self, client):
+        # Explicit re-check for the specific fields mentioned in the review request
+        r = client.get(f"{API}/analytics/summary")
+        assert r.status_code == 200
+        d = r.json()
+        for k in ("vessels", "voyages_total", "total_co2_tons", "total_fuel_tons",
+                  "trend_pct_vs_prev_30d", "avg_intensity_g_per_tonne_nm"):
+            assert k in d, f"missing key {k}"
+        assert isinstance(d["vessels"], int)
+        assert isinstance(d["voyages_total"], int)
+        assert isinstance(d["total_co2_tons"], (int, float))
+        assert isinstance(d["total_fuel_tons"], (int, float))
 
 
 # ------------------------ Alerts ------------------------ #

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { Panel, PageHeader, Stat, Badge, AsciiLoader } from "@/components/ui-primitives";
 import {
@@ -26,22 +26,24 @@ export default function Dashboard() {
   const [alerts, setAlerts] = useState([]);
   const [vessels, setVessels] = useState([]);
 
-  useEffect(() => {
-    (async () => {
-      const [s, t, b, a, v] = await Promise.all([
-        api.get("/analytics/summary"),
-        api.get("/analytics/trends", { params: { days: 60 } }),
-        api.get("/analytics/breakdown"),
-        api.get("/alerts", { params: { only_open: true } }),
-        api.get("/vessels"),
-      ]);
-      setSummary(s.data);
-      setTrends(t.data);
-      setBreakdown(b.data);
-      setAlerts(a.data.slice(0, 5));
-      setVessels(v.data);
-    })();
+  const loadAll = useCallback(async () => {
+    const [s, t, b, a, v] = await Promise.all([
+      api.get("/analytics/summary"),
+      api.get("/analytics/trends", { params: { days: 60 } }),
+      api.get("/analytics/breakdown"),
+      api.get("/alerts", { params: { only_open: true } }),
+      api.get("/vessels"),
+    ]);
+    setSummary(s.data);
+    setTrends(t.data);
+    setBreakdown(b.data);
+    setAlerts(a.data.slice(0, 5));
+    setVessels(v.data);
   }, []);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
 
   if (!summary) return <AsciiLoader text="ACQUIRING FLEET TELEMETRY" />;
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { Panel, PageHeader, Stat, CiiBadge, AsciiLoader } from "@/components/ui-primitives";
@@ -13,12 +13,12 @@ export default function RouteOptimizer() {
   const [result, setResult] = useState(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    api.get("/vessels").then(({ data }) => {
-      setVessels(data);
-      if (data[0]) setForm((f) => ({ ...f, vessel_id: data[0].id }));
-    });
+  const loadVessels = useCallback(async () => {
+    const { data } = await api.get("/vessels");
+    setVessels(data);
+    setForm((prev) => (!prev.vessel_id && data[0] ? { ...prev, vessel_id: data[0].id } : prev));
   }, []);
+  useEffect(() => { loadVessels(); }, [loadVessels]);
 
   const run = async (e) => {
     e?.preventDefault();
